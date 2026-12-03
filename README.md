@@ -90,7 +90,7 @@ umbrella_os/
 ├── iso/boot/grub/     GRUB config for the ISO
 ├── rootfs/            files copied into the initramfs
 │   ├── etc/           resolv.conf, Unbound config, root hints, trust anchor
-│   └── usr/sbin/      prebuilt unbound, unbound-anchor, cryptsetup
+│   └── usr/sbin/      prebuilt unbound, unbound-anchor
 └── scripts/
     ├── build.sh                  builds initramfs and ISO
     ├── mkinitcpio-hook-umbrella  defines what goes into the initramfs
