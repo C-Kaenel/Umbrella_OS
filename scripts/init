@@ -50,6 +50,7 @@ if [ -n "$root_spec" ]; then
         mount -o move /dev /new_root/dev
         mount -o move /proc /new_root/proc
         mount -o move /sys /new_root/sys
+        chroot /new_root /bin/busybox --install -s /bin
         exec switch_root /new_root /sbin/init
     fi
     echo "[WARNING] Falling back to live system"
