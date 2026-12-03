@@ -5,12 +5,55 @@ umask 022
 /bin/busybox mount -t sysfs none /sys		|| echo "[FATAL] Cannot mount /sys"
 /bin/busybox mount -t devtmpfs none /dev	|| echo "[FATAL] Cannot mount /dev"
 
-# Currently not in use
 /bin/busybox mkdir -p /dev/pts
 /bin/busybox mount -t devpts devpts /dev/pts || echo "[WARNING] Cannot mount /dev/pts"
 
 /bin/busybox --install -s /bin
 
 dmesg -n 3
+
+root_spec=""
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        root=*) root_spec="${arg#root=}" ;;
+    esac
+done
+
+find_root() {
+    case "$1" in
+        /dev/*) [ -b "$1" ] && echo "$1" ;;
+        *)      findfs "$1" 2>/dev/null ;;
+    esac
+}
+
+if [ -n "$root_spec" ]; then
+    root_dev=""
+    tries=15
+    while [ $tries -gt 0 ]; do
+        root_dev=$(find_root "$root_spec") && [ -n "$root_dev" ] && break
+        echo "[init] Waiting for root device $root_spec..."
+        sleep 1
+        tries=$((tries - 1))
+    done
+
+    mkdir -p /new_root
+    if [ -z "$root_dev" ]; then
+        echo "[WARNING] Root device $root_spec not found"
+        echo "[WARNING] Block devices seen by the kernel:"
+        cat /proc/partitions
+    elif ! mount -t ext4 -o rw "$root_dev" /new_root; then
+        echo "[WARNING] Cannot mount $root_dev"
+    elif [ ! -x /new_root/bin/busybox ]; then
+        echo "[WARNING] $root_dev has no /bin/busybox"
+        umount /new_root
+    else
+        mount -o move /dev /new_root/dev
+        mount -o move /proc /new_root/proc
+        mount -o move /sys /new_root/sys
+        exec switch_root /new_root /sbin/init
+    fi
+    echo "[WARNING] Falling back to live system"
+    sleep 3
+fi
 
 exec /bin/busybox init
