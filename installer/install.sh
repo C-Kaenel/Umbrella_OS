@@ -80,8 +80,10 @@ wait_for_partition $PART1 || { log "[ERROR] Partition 1 not found"; exit 1; }
 wait_for_partition $PART2 || { log "[ERROR] Partition 2 not found"; exit 1; }
 
 log "Formatting partitions..."
-mkfs.fat -F32 $PART1
-mkfs.ext4 -F $PART2
+ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
+mkfs.fat -F32 $PART1 || { log "[ERROR] Formatting $PART1 failed"; exit 1; }
+mkfs.ext4 -F -U "$ROOT_UUID" $PART2 || { log "[ERROR] Formatting $PART2 failed"; exit 1; }
+log "Root filesystem UUID: $ROOT_UUID"
 
 log "Mounting partitions..."
 mount $PART2 /mnt
@@ -118,13 +120,16 @@ done
 [ -z "$BOOT_SRC" ] && log "[ERROR] Cannot find boot source" && exit 1
 
 log "Copying system files..."
-cp -a /bin /mnt/
-cp -a /etc /mnt/
-cp -a /sbin /mnt/
-cp -a /installer /mnt/
+for entry in /*; do
+    case "$entry" in
+        /proc|/sys|/dev|/run|/tmp|/mnt|/new_root) continue ;;
+    esac
+    cp -a "$entry" /mnt/ || { log "[ERROR] Failed to copy $entry"; exit 1; }
+done
 cp "$BOOT_SRC/vmlinuz" /mnt/boot/ || { log "[ERROR] Failed to copy vmlinuz"; exit 1; }
 cp "$BOOT_SRC/initramfs.img" /mnt/boot/ || { log "[ERROR] Failed to copy initramfs.img"; exit 1; }
-mkdir -p /mnt/proc /mnt/sys /mnt/dev /mnt/tmp
+mkdir -p /mnt/proc /mnt/sys /mnt/dev /mnt/run /mnt/tmp /mnt/mnt /mnt/root
+chmod 1777 /mnt/tmp
 umount /tmp/src 2>/dev/null
 
 log "Installing GRUB..."
@@ -141,7 +146,7 @@ set default=0
 set timeout=3
 
 menuentry "Umbrella OS" {
-    linux /boot/vmlinuz rdinit=/init loglevel=7 random.trust_cpu=on
+    linux /boot/vmlinuz rdinit=/init root=UUID=$ROOT_UUID loglevel=7 random.trust_cpu=on
     initrd /boot/initramfs.img
 }
 GRUBEOF
@@ -150,4 +155,6 @@ log "================================"
 log "     Installation complete!     "
 log "     Remove ISO and reboot.     "
 log "================================"
-log "Install log saved to $LOG"
+mkdir -p /mnt/var/log
+cp "$LOG" /mnt/var/log/install.log
+echo "Install log saved to /var/log/install.log"
