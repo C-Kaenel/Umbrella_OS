@@ -17,13 +17,15 @@ This is mainly a personal project for my own use. It is experimental, incomplete
 | Random MAC address on every boot | Done |
 | Local recursive DNS resolver (Unbound) with DNSSEC | Done |
 | Installer (GPT, EFI, ext4, GRUB) | Works, disk detection on real hardware still being tested |
+| Persistent root filesystem (ext4, mounted by UUID) | Experimental |
 | Kernel hardening | Partly done |
 | LUKS disk encryption | Postponed |
 | Desktop, browser | Not started |
 
 ### Known limitations
 
-- The whole system runs from the initramfs. The installer copies kernel and initramfs to disk, but there is no persistent root filesystem yet, so changes are lost on reboot.
+- The kernel is built without loadable modules in the initramfs. Drivers that are needed have to be built in (`=y`). Wi-Fi does not work yet (no firmware).
+- If the installed root filesystem cannot be found at boot, the system falls back to the live system from the initramfs.
 - DNS queries are resolved locally and validated with DNSSEC, but they are not encrypted.
 - Only x86_64 with UEFI is supported.
 
@@ -105,8 +107,7 @@ umbrella_os/
 
 ## Next steps
 
-- Persistent root filesystem for installed systems
-- Finish installer testing on real hardware (NVMe, USB boot)
+- Test the persistent root filesystem on real hardware (NVMe, USB boot)
 - LUKS encryption
 - Encrypted DNS
 
