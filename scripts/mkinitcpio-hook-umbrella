@@ -18,7 +18,6 @@ build() {
     add_binary /usr/bin/mkfs.fat
     add_binary /usr/sbin/mkfs.ext4
     add_binary /usr/sbin/grub-install
-    add_binary /usr/bin/lsblk
     add_full_dir /usr/lib/grub/x86_64-efi
     add_full_dir /usr/share/grub
     add_dir /proc
@@ -34,7 +33,6 @@ build() {
     add_dir /usr/lib
     add_dir /usr/lib/grub
     add_binary @ROOT_DIR@/rootfs/usr/sbin/unbound /usr/sbin/unbound
-    add_binary @ROOT_DIR@/rootfs/usr/sbin/cryptsetup /usr/sbin/cryptsetup
     add_binary @ROOT_DIR@/rootfs/usr/sbin/unbound-anchor /usr/sbin/unbound-anchor
     add_file @ROOT_DIR@/rootfs/etc/unbound/unbound.conf /etc/unbound/unbound.conf
     add_file @ROOT_DIR@/rootfs/etc/unbound/root.hints /etc/unbound/root.hints

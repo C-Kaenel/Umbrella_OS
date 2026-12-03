@@ -12,19 +12,10 @@ OUTPUT_ISO="$ROOT_DIR/umbrella-os.iso"
 
 echo "==> [$(date +%H:%M:%S)] Cleaning old artifacts..."
 rm -f "$ISO_DIR/boot/vmlinuz" "$ISO_DIR/boot/initramfs.img" "$OUTPUT_ISO"
+rm -rf "$ISO_DIR/grub-files"
 
 echo "==> [$(date +%H:%M:%S)] Copying kernel..."
 cp "$KERNEL" "$ISO_DIR/boot/vmlinuz"
-
-if [ ! -d "$ISO_DIR/grub-files/usr/lib/grub/x86_64-efi" ]; then
-    echo "==> [$(date +%H:%M:%S)] Copying GRUB files to ISO..."
-    mkdir -p "$ISO_DIR/grub-files/usr/lib/grub"
-    mkdir -p "$ISO_DIR/grub-files/usr/share/grub"
-    cp -a /usr/lib/grub/x86_64-efi "$ISO_DIR/grub-files/usr/lib/grub/"
-    cp -a /usr/share/grub/* "$ISO_DIR/grub-files/usr/share/grub/" 2>/dev/null || true
-else
-    echo "==> [$(date +%H:%M:%S)] GRUB files already present, skipping..."
-fi
 
 echo "==> [$(date +%H:%M:%S)] Installing mkinitcpio hook..."
 sed "s|@ROOT_DIR@|$ROOT_DIR|g" "$ROOT_DIR/scripts/mkinitcpio-hook-umbrella" | \
